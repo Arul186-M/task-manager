@@ -1,0 +1,43 @@
+
+services:
+  mongodb:
+    image: mongo:7
+    container_name: task-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASS}
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - task-net
+
+  backend:
+    image: ${DOCKERHUB_USER}/task-manager-backend:latest
+    container_name: task-backend
+    restart: unless-stopped
+    environment:
+      PORT: 5000
+      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASS}@mongodb:27017/taskmanager?authSource=admin
+    depends_on:
+      - mongodb
+    networks:
+      - task-net
+
+  frontend:
+    image: ${DOCKERHUB_USER}/task-manager-frontend:latest
+    container_name: task-frontend
+    restart: unless-stopped
+    ports:
+      - "84:80"
+    depends_on:
+      - backend
+    networks:
+      - task-net
+
+volumes:
+  mongo_data:
+
+networks:
+  task-net:
+    driver: bridge
